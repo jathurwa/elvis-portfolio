@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Elvis | Gallery</title>
+   
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Plus Jakarta Sans', 'sans-serif'], mono: ['JetBrains Mono', 'monospace'] },
+                    colors: { brand: { dark: '#0a0a0b', card: '#111113', border: '#202023', accent: '#10b981' } }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body { background-color: #0a0a0b; color: #d4d4d8; }
+        .glass-nav { background: rgba(10, 10, 11, 0.8); backdrop-filter: blur(12px); border-bottom: 1px solid #202023; }
+        .filter-btn.active { background-color: #10b981; color: #000; border-color: #10b981; }
+        .gallery-item { transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1); }
+        .gallery-item.hidden { opacity: 0; transform: scale(0.9); display: none; }
+        .gallery-carousel { position: relative; overflow: hidden; border-bottom: 1px solid rgba(255,255,255,0.06); }
+        .carousel-slide { position: absolute; inset: 0; opacity: 0; transition: opacity 0.7s ease; }
+        .carousel-slide.active { opacity: 1; position: relative; }
+        .carousel-slide img { width: 100%; height: 100%; object-fit: cover; }
+        .carousel-overlay { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(15, 23, 42, 0.05), rgba(15, 23, 42, 0.55)); pointer-events: none; }
+        .carousel-controls { position: absolute; inset: 0; display: flex; justify-content: space-between; align-items: center; padding: 0 1rem; z-index: 10; pointer-events: none; }
+        .carousel-controls button { pointer-events: all; width: 2.5rem; height: 2.5rem; border-radius: 9999px; border: 1px solid rgba(255,255,255,0.18); background: rgba(17,17,19,0.55); color: #fff; display: grid; place-items: center; backdrop-filter: blur(10px); transition: transform 0.2s ease; }
+        .carousel-controls button:hover { transform: scale(1.05); }
+        .carousel-dots { position: absolute; left: 50%; bottom: 1rem; transform: translateX(-50%); display: flex; gap: 0.5rem; z-index: 10; }
+        .carousel-dot { width: 0.75rem; height: 0.75rem; border-radius: 9999px; background: rgba(255,255,255,0.35); border: 1px solid rgba(255,255,255,0.18); cursor: pointer; }
+        .carousel-dot.active { background: #10b981; }
+       
+        /* Lightbox styles */
+        #lightbox.active { display: flex; opacity: 1; }
+    </style>
+</head>
+<body class="antialiased">
+
+    <!-- NAVIGATION -->
+    <nav class="fixed top-0 w-full z-[100] glass-nav">
+        <div class="max-w-6xl mx-auto px-6 h-20 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-brand-accent rounded-xl flex items-center justify-center font-extrabold text-black">E</div>
+                <span class="font-bold text-white tracking-tight uppercase">Elvis</span>
+            </div>
+            <div class="hidden md:flex items-center gap-8 text-sm font-medium text-zinc-400">
+                <a href="index.html" class="hover:text-white transition">Home</a>
+                <a href="#projects" class="hover:text-white transition">Projects</a>
+                <a href="#gallery" class="hover:text-white transition">Gallery</a>
+                <a href="index.html#contact" class="px-5 py-2 bg-white text-black rounded-full font-bold hover:bg-brand-accent transition-all">Contact</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- HERO (Shortened) -->
+    <section class="pt-40 pb-20 px-6 max-w-6xl mx-auto">
+        <h1 class="text-5xl md:text-7xl font-extrabold text-white mb-6">Visualizing <span class="text-brand-accent">Development.</span></h1>
+        <p class="text-zinc-400 text-xl max-w-2xl">A technical showcase of system architectures and interface designs across my primary project repositories.</p>
+    </section>
+
+    <!-- PROJECT GALLERY SECTION -->
+    <section id="gallery" class="py-24 border-t border-brand-border">
+        <div class="max-w-6xl mx-auto px-6">
+            <div class="flex flex-col md:flex-row justify-between items-end mb-12 gap-6">
+                <div>
+                    <h2 class="text-3xl font-bold text-white mb-2">Project Interface Gallery</h2>
+                    <p class="text-zinc-500">Screenshots and data visualizations from live environments.</p>
+                </div>
+               
+                <!-- Filter Tabs -->
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="filterGallery('all')" class="filter-btn active px-4 py-2 rounded-lg border border-brand-border text-xs font-bold uppercase tracking-wider transition-all">All</button>
+                    <button onclick="filterGallery('sasra-dashboard')" class="filter-btn px-4 py-2 rounded-lg border border-brand-border text-xs font-bold uppercase tracking-wider transition-all">SASRA Dashboard</button>
+                    <button onclick="filterGallery('sasra-ticket')" class="filter-btn px-4 py-2 rounded-lg border border-brand-border text-xs font-bold uppercase tracking-wider transition-all">Ticket Submission UI</button>
+                    <button onclick="filterGallery('2022-voting_Platform')" class="filter-btn px-4 py-2 rounded-lg border border-brand-border text-xs font-bold uppercase tracking-wider transition-all">Voter Verification</button>
+                    <button onclick="filterGallery('Avorcap Analysis')" class="filter-btn px-4 py-2 rounded-lg border border-brand-border text-xs font-bold uppercase tracking-wider transition-all">Avorcap Analysis</button>
+                </div>
+            </div>
+
+            <!-- Gallery Grid -->
+            <div id="gallery-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <!-- Images will be injected here by JS -->
+            </div>
+        </div>
+    </section>
+
+    <!-- LIGHTBOX OVERLAY -->
+    <div id="lightbox" onclick="closeLightbox()" class="fixed inset-0 z-[200] bg-black/95 hidden items-center justify-center p-4 opacity-0 transition-opacity duration-300 cursor-zoom-out">
+        <button class="absolute top-10 right-10 text-white"><i data-lucide="x" class="w-8 h-8"></i></button>
+        <img id="lightbox-img" src="" class="max-w-full max-h-[85vh] rounded-lg shadow-2xl border border-white/10">
+        <p id="lightbox-caption" class="absolute bottom-10 text-zinc-400 font-mono text-sm"></p>
+    </div>
+
+    <!-- REPOSITORY FEED & CONTACT (Simplified) -->
+    <section class="py-24 bg-brand-card/50">
+        <div class="max-w-6xl mx-auto px-6 text-center">
+            <h2 class="text-2xl font-bold text-white mb-8">Direct Project Access</h2>
+            <div class="flex justify-center gap-6">
+                <a href="https://github.com/jathurwa/Sasra_helpDesk" target="_blank" class="flex items-center gap-2 text-zinc-400 hover:text-brand-accent transition"><i data-lucide="github"></i> Sasra</a>
+                <a href="https://github.com/jathurwa/Project2022" target="_blank" class="flex items-center gap-2 text-zinc-400 hover:text-brand-accent transition"><i data-lucide="github"></i> Election</a>
+                <a href="index.html#contact" class="flex items-center gap-2 text-zinc-400 hover:text-brand-accent transition"><i data-lucide="mail"></i> Contact</a>
+            </div>
+        </div>
+    </section>
+
+    <footer class="py-12 border-t border-brand-border text-center text-zinc-600 text-xs font-mono uppercase tracking-[0.2em]">
+        © 20241  JATHURWA • System Architect
+    </footer>
+
+    <script>
+        lucide.createIcons();
+
+        const galleryGroups = [
+            {
+                id: 'sasra-dashboard',
+                category: 'sasra-dashboard',
+                label: 'SASRA Dashboard',
+                title: 'HelpDesk Main Dashboard',
+                description: 'Main dashboard list, analytics cards and queue summary for the Sasra HelpDesk project.',
+                images: [
+                    'gallery/Dashboard%201.png',
+                    'gallery/Dashboard%202.png'
+                ]
+            },
+            {
+                id: 'sasra-ticket',
+                category: 'sasra-ticket',
+                label: 'Ticket Submission UI',
+                title: 'Ticket Submission Interface',
+                description: 'Screenshots for the ticket submission workflow in the Sasra system.',
+                images: [
+                    'gallery/Tickets.png'
+                ]
+            },
+            {
+                id: 'Avorcap Analysis',
+                category: 'Avorcap Analysis',
+                label: 'Avorcap Analysis',
+                title: 'Graphical Analysis',
+                description: 'Screenshots for the graphical analysis in the Avorcap project.',
+                images: [
+                    'gallery/Avorcap.png'
+                ]
+            },
+        ];
+
+        const grid = document.getElementById('gallery-grid');
+
+        function renderGallery() {
+            grid.innerHTML = galleryGroups.map(group => `
+                <div class="gallery-item group relative overflow-hidden rounded-2xl border border-brand-border bg-brand-card" data-category="${group.category}">
+                    <div class="gallery-carousel h-72">
+                        ${group.images.map((src, idx) => `
+                            <div class="carousel-slide ${idx === 0 ? 'active' : ''}">
+                                <img src="${src}" alt="${group.title} screenshot ${idx + 1}" class="w-full h-full object-cover">
+                            </div>
+                        `).join('')}
+                        <div class="carousel-overlay"></div>
+                        ${group.images.length > 1 ? `
+                            <div class="carousel-controls">
+                                <button type="button" class="carousel-prev" aria-label="Previous slide"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
+                                <button type="button" class="carousel-next" aria-label="Next slide"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+                            </div>
+                            <div class="carousel-dots">
+                                ${group.images.map((_, dotIdx) => `
+                                    <button type="button" class="carousel-dot ${dotIdx === 0 ? 'active' : ''}" data-index="${dotIdx}"></button>
+                                `).join('')}
+                            </div>
+                        ` : ''}
+                    </div>
+                    <div class="p-6">
+                        <span class="text-[10px] font-mono uppercase tracking-widest text-brand-accent">${group.label}</span>
+                        <h4 class="text-white text-xl font-bold mt-3">${group.title}</h4>
+                        <p class="mt-3 text-zinc-400 text-sm leading-relaxed">${group.description}</p>
+                    </div>
+                </div>
+            `).join('');
+
+            lucide.createIcons();
+            initGalleryCarousels();
+        }
+
+        function initGalleryCarousels() {
+            document.querySelectorAll('.gallery-carousel').forEach(carousel => initCarousel(carousel));
+        }
+
+        function initCarousel(container, interval = 4500) {
+            const slides = [...container.querySelectorAll('.carousel-slide')];
+            const dots = [...container.querySelectorAll('.carousel-dot')];
+            const prev = container.querySelector('.carousel-prev');
+            const next = container.querySelector('.carousel-next');
+            let currentIndex = 0;
+            let timer;
+
+            function showSlide(index) {
+                currentIndex = (index + slides.length) % slides.length;
+                slides.forEach((slide, idx) => slide.classList.toggle('active', idx === currentIndex));
+                dots.forEach((dot, idx) => dot.classList.toggle('active', idx === currentIndex));
+            }
+
+            function startTimer() {
+                if (slides.length < 2) return;
+                timer = setInterval(() => showSlide(currentIndex + 1), interval);
+            }
+
+            function resetTimer() {
+                if (timer) clearInterval(timer);
+                startTimer();
+            }
+
+            if (prev) prev.addEventListener('click', () => {
+                showSlide(currentIndex - 1);
+                resetTimer();
+            });
+
+            if (next) next.addEventListener('click', () => {
+                showSlide(currentIndex + 1);
+                resetTimer();
+            });
+
+            dots.forEach(dot => {
+                dot.addEventListener('click', () => {
+                    showSlide(Number(dot.dataset.index));
+                    resetTimer();
+                });
+            });
+
+            startTimer();
+        }
+
+        function filterGallery(category) {
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.getAttribute('onclick').includes(`'${category}'`));
+            });
+
+            document.querySelectorAll('.gallery-item').forEach(item => {
+                if (category === 'all' || item.dataset.category === category) {
+                    item.classList.remove('hidden');
+                } else {
+                    item.classList.add('hidden');
+                }
+            });
+        }
+
+        renderGallery();
+    </script>
+</body>
+</html>
